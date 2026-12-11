@@ -458,6 +458,7 @@ function SceneCameraAndContent({
   forceNight,
   resetSignal,
   scrollProgressRef,
+  isMobile,
 }: {
   variant: ThreeSceneVariant;
   paused: boolean;
@@ -466,6 +467,7 @@ function SceneCameraAndContent({
   forceNight: boolean | null;
   resetSignal: number;
   scrollProgressRef: React.MutableRefObject<number>;
+  isMobile: boolean;
 }) {
   const cfg = VARIANT_CONFIGS[variant];
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -604,13 +606,13 @@ function SceneCameraAndContent({
         position={[12, 16, 10]}
         intensity={1.95}
         color="#fff6e3"
-        castShadow={usesArchitecture}
+        castShadow={usesArchitecture && !isMobile}
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
       />
       <directionalLight position={[-10, 6, -8]} intensity={0.75} color="#34d399" />
 
-      <Environment resolution={128}>
+      <Environment resolution={isMobile ? 64 : 128}>
         <Lightformer
           form="rect"
           intensity={1.6}
@@ -629,15 +631,18 @@ function SceneCameraAndContent({
 
       {usesArchitecture && (
         <>
-          <ContactShadows
-            position={[0, 0.03, 0]}
-            opacity={0.5}
-            scale={22}
-            blur={2.2}
-            far={8}
-            resolution={256}
-            color="#04120e"
-          />
+          {!isMobile && (
+            <ContactShadows
+              position={[0, 0.03, 0]}
+              opacity={0.5}
+              scale={22}
+              blur={2.2}
+              far={8}
+              frames={1}
+              resolution={256}
+              color="#04120e"
+            />
+          )}
           <MasjidAlIshlah3DModel paused={paused} nightFactorRef={nightFactorRef} />
           {variant === "program" && (
             <ProgramThreePillarsAura
@@ -671,6 +676,7 @@ function SceneCameraAndContent({
         <OrbitControls
           ref={controlsRef}
           makeDefault
+          enabled={!isMobile || freeZoom}
           enableDamping
           dampingFactor={0.055}
           enablePan={false}
@@ -762,11 +768,17 @@ export function ThreeScene({
   }
 
   return (
-    <div className={className}>
+    <div
+      className={className}
+      style={{
+        touchAction: isMobile && !freeZoom ? "pan-y" : "none",
+        pointerEvents: isMobile && !freeZoom ? "none" : "auto",
+      }}
+    >
       <Canvas
         frameloop={tabHidden ? "never" : "always"}
-        shadows
-        dpr={isMobile ? [1, 1.2] : [1, 1.5]}
+        shadows={!isMobile}
+        dpr={isMobile ? [0.85, 1] : [1, 1.5]}
         camera={{
           position: VARIANT_CONFIGS[variant].keyframes[0].pos,
           fov: isMobile ? 46 : 38,
@@ -774,7 +786,7 @@ export function ThreeScene({
           far: 100,
         }}
         gl={{
-          antialias: true,
+          antialias: !isMobile,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.06,
           powerPreference: "high-performance",
@@ -790,6 +802,7 @@ export function ThreeScene({
             forceNight={forceNight}
             resetSignal={resetSignal}
             scrollProgressRef={activeScrollRef}
+            isMobile={isMobile}
           />
         </Suspense>
       </Canvas>

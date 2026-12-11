@@ -61,7 +61,7 @@ export function Hero3D({
   const [forceNight, setForceNight] = useState<boolean | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [footerVisible, setFooterVisible] = useState(false);
-  const [scrollPct, setScrollPct] = useState(0);
+  const scrollPctRef = useRef<HTMLSpanElement>(null);
   const { replayIntro } = useEntranceIntro();
 
   useEffect(() => {
@@ -70,7 +70,10 @@ export function Hero3D({
       setPaused(true);
     }
 
+    const isMobile = window.innerWidth < 768;
     gsap.registerPlugin(ScrollTrigger);
+    gsap.config({ force3D: true });
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     const ctx = gsap.context(() => {
       // Master page-wide ScrollTrigger driving 3D camera dolly, orbit, and atmosphere (0 -> 1)
@@ -78,22 +81,24 @@ export function Hero3D({
         trigger: document.documentElement,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.65,
+        scrub: 0.45,
         onUpdate: (self) => {
           scrollProgressRef.current = self.progress;
-          setScrollPct(Math.round(self.progress * 100));
+          if (scrollPctRef.current) {
+            scrollPctRef.current.textContent = `${Math.round(self.progress * 100)}%`;
+          }
         },
       });
 
       if (mqReduced.matches) return;
 
-      // Staggered hero entrance (matches Beranda Scene 1)
+      // Staggered hero entrance (GPU-composited only on mobile for 60fps scroll)
       gsap.from("[data-hero-item]", {
         opacity: 0,
-        y: 26,
-        filter: "blur(6px)",
-        duration: 0.85,
-        stagger: 0.1,
+        y: 24,
+        ...(isMobile ? {} : { filter: "blur(6px)" }),
+        duration: 0.78,
+        stagger: 0.09,
         ease: "power3.out",
         clearProps: "filter,transform",
       });
@@ -228,7 +233,7 @@ export function Hero3D({
         </div>
 
         <div className="hidden md:block rounded-[10px] border border-white/12 bg-[#06231a]/42 px-3 py-1.5 text-[11px] font-medium text-white/85">
-          Seret layar untuk memutar 360° • Jelajah 3D {scrollPct}%
+          Seret layar untuk memutar 360° • Jelajah 3D <span ref={scrollPctRef}>0%</span>
         </div>
       </div>
 

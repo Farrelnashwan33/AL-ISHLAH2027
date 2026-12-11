@@ -99,7 +99,12 @@ export function ImmersiveHomeExperience({
       setPaused(true);
     }
 
+    const isMobile = window.innerWidth < 768;
+    let lastSceneIdx = 0;
+
     gsap.registerPlugin(ScrollTrigger);
+    gsap.config({ force3D: true });
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     const ctx = gsap.context(() => {
       // Master ScrollTrigger driving 3D camera dolly, orbit, and lighting across all 7 scenes
@@ -107,11 +112,14 @@ export function ImmersiveHomeExperience({
         trigger: storyRootRef.current,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.65,
+        scrub: 0.45,
         onUpdate: (self) => {
           scrollProgressRef.current = self.progress;
           const idx = Math.min(6, Math.round(self.progress * 6));
-          setActiveScene(idx);
+          if (idx !== lastSceneIdx) {
+            lastSceneIdx = idx;
+            setActiveScene(idx);
+          }
         },
       });
 
@@ -120,26 +128,26 @@ export function ImmersiveHomeExperience({
       // Scene 1 Opening Reveal
       gsap.from("[data-hero-stagger]", {
         opacity: 0,
-        y: 28,
-        filter: "blur(6px)",
-        duration: 0.9,
-        stagger: 0.11,
+        y: 24,
+        ...(isMobile ? {} : { filter: "blur(6px)" }),
+        duration: 0.8,
+        stagger: 0.1,
         ease: "power3.out",
         clearProps: "filter,transform",
       });
 
-      // Scene 2 Architecture: Fade & blur slide-in from right
+      // Scene 2 Architecture: Fade & slide-in (skip CSS blur filter on mobile for 60fps scroll)
       gsap.from("[data-scene2-reveal]", {
         opacity: 0,
-        x: 34,
-        filter: "blur(8px)",
-        duration: 0.85,
-        stagger: 0.12,
+        x: isMobile ? 20 : 34,
+        ...(isMobile ? {} : { filter: "blur(8px)" }),
+        duration: 0.78,
+        stagger: 0.1,
         ease: "power3.out",
         clearProps: "filter,transform",
         scrollTrigger: {
           trigger: "#scene-architecture",
-          start: "top 68%",
+          start: "top 72%",
           toggleActions: "play none none reverse",
         },
       });
@@ -175,32 +183,34 @@ export function ImmersiveHomeExperience({
         },
       });
 
-      // Scene 5 Community (Rishlah Corps): Clip-path photo & kinetic text reveal
+      // Scene 5 Community (Rishlah Corps): Clip-path photo on desktop, pure GPU fade/slide on mobile
       gsap.from("[data-scene5-clip]", {
-        clipPath: "inset(0% 100% 0% 0% round 16px)",
-        opacity: 0.4,
-        duration: 1.0,
+        ...(isMobile
+          ? { y: 22 }
+          : { clipPath: "inset(0% 100% 0% 0% round 16px)" }),
+        opacity: isMobile ? 0 : 0.4,
+        duration: isMobile ? 0.68 : 1.0,
         ease: "power3.inOut",
-        clearProps: "clipPath",
+        clearProps: "clipPath,transform",
         scrollTrigger: {
           trigger: "#scene-community",
-          start: "top 68%",
+          start: "top 72%",
           toggleActions: "play none none reverse",
         },
       });
 
-      // Scene 6 Gallery: Clip-path reveal for authentic photography
+      // Scene 6 Gallery: Clip-path reveal on desktop, GPU transform on mobile
       gsap.from("[data-scene6-photo]", {
-        clipPath: "inset(22% 0% 22% 0% round 14px)",
+        ...(isMobile ? {} : { clipPath: "inset(22% 0% 22% 0% round 14px)" }),
         opacity: 0,
-        y: 26,
-        duration: 0.85,
-        stagger: 0.12,
+        y: 22,
+        duration: isMobile ? 0.65 : 0.85,
+        stagger: 0.1,
         ease: "power3.out",
         clearProps: "clipPath,transform",
         scrollTrigger: {
           trigger: "#scene-gallery",
-          start: "top 68%",
+          start: "top 72%",
           toggleActions: "play none none reverse",
         },
       });
@@ -208,15 +218,15 @@ export function ImmersiveHomeExperience({
       // Scene 7 Donation: Calm twilight elevation reveal
       gsap.from("[data-scene7-reveal]", {
         opacity: 0,
-        y: 30,
-        filter: "blur(6px)",
-        duration: 0.9,
-        stagger: 0.12,
+        y: 24,
+        ...(isMobile ? {} : { filter: "blur(6px)" }),
+        duration: isMobile ? 0.68 : 0.9,
+        stagger: 0.1,
         ease: "power3.out",
         clearProps: "filter,transform",
         scrollTrigger: {
           trigger: "#scene-donation",
-          start: "top 70%",
+          start: "top 74%",
           toggleActions: "play none none reverse",
         },
       });

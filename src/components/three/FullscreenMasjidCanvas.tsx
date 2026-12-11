@@ -83,7 +83,8 @@ function CinematicCameraAndAtmosphere({
   forceNight,
   resetSignal,
   nightFactorRef,
-}: RigProps) {
+  isMobile,
+}: RigProps & { isMobile: boolean }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const userInteractingRef = useRef(false);
   const manualOverrideRef = useRef(false);
@@ -205,7 +206,7 @@ function CinematicCameraAndAtmosphere({
         position={[14, 18, 12]}
         intensity={2.2}
         color="#fff5df"
-        castShadow
+        castShadow={!isMobile}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={2}
@@ -224,7 +225,7 @@ function CinematicCameraAndAtmosphere({
       />
 
       {/* Procedural Architectural Reflection Environment (Zero External Network Dependency) */}
-      <Environment resolution={256}>
+      <Environment resolution={isMobile ? 64 : 256}>
         <group rotation={[-Math.PI / 3, 0, 0]}>
           <Lightformer
             form="rect"
@@ -250,22 +251,26 @@ function CinematicCameraAndAtmosphere({
         </group>
       </Environment>
 
-      {/* Soft Architectural Ground Ambient Occlusion Contact Shadows */}
-      <ContactShadows
-        position={[0, 0.03, 0]}
-        opacity={0.58}
-        scale={24}
-        blur={2.1}
-        far={9}
-        resolution={512}
-        color="#04120e"
-      />
+      {/* Soft Architectural Ground Ambient Occlusion Contact Shadows (baked once for 60fps mobile scroll) */}
+      {!isMobile && (
+        <ContactShadows
+          position={[0, 0.03, 0]}
+          opacity={0.58}
+          scale={24}
+          blur={2.1}
+          far={9}
+          frames={1}
+          resolution={512}
+          color="#04120e"
+        />
+      )}
 
       <MasjidAlIshlah3DModel paused={paused} nightFactorRef={nightFactorRef} />
 
       <OrbitControls
         ref={controlsRef}
         makeDefault
+        enabled={!isMobile || freeZoom}
         enableDamping
         dampingFactor={0.055}
         enablePan={false}
@@ -350,14 +355,20 @@ export function FullscreenMasjidCanvas({
   }
 
   return (
-    <div className={className}>
+    <div
+      className={className}
+      style={{
+        touchAction: isMobile && !freeZoom ? "pan-y" : "none",
+        pointerEvents: isMobile && !freeZoom ? "none" : "auto",
+      }}
+    >
       <Canvas
         frameloop={tabHidden ? "never" : "always"}
-        shadows
-        dpr={isMobile ? [1, 1.25] : [1, 1.75]}
+        shadows={!isMobile}
+        dpr={isMobile ? [0.85, 1] : [1, 1.75]}
         camera={{ position: [12.4, 4.35, 12.6], fov: isMobile ? 46 : 38, near: 0.2, far: 120 }}
         gl={{
-          antialias: true,
+          antialias: !isMobile,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
           powerPreference: "high-performance",
@@ -372,6 +383,7 @@ export function FullscreenMasjidCanvas({
             forceNight={forceNight}
             resetSignal={resetSignal}
             nightFactorRef={nightFactorRef}
+            isMobile={isMobile}
           />
         </Suspense>
       </Canvas>
